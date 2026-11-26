@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="description" content="DevBugger AI — Auditoría de logs y diagnóstico heurístico de errores." />
+  <title>DevBugger AI — Auditoría de Logs y Diagnóstico de Errores</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Aplica el tema guardado antes de pintar para evitar parpadeos -->
+  <script>
+    (function () {
+      var tema = 'light';
+      try {
+        var guardado = localStorage.getItem('devbugger_theme');
+        if (guardado === 'light' || guardado === 'dark') tema = guardado;
+        else if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) tema = 'dark';
+      } catch (e) { /* almacenamiento no disponible */ }
+      document.documentElement.dataset.theme = tema;
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+
+  <!-- ============ ENCABEZADO ============ -->
+  <header class="app-header">
+    <div class="container header-content">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>DevBugger AI</h1>
+            <span class="badge-version">v3.0</span>
+          </div>
+          <p class="subtitle">Auditoría de logs y diagnóstico de errores</p>
+        </div>
+      </div>
+
+      <div class="header-actions" role="group" aria-label="Acciones globales">
+        <button id="btn-theme" class="btn btn-ghost btn-sm" type="button" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema">
+          <span id="theme-icon" aria-hidden="true">◐</span>
+          <span class="btn-label-hide-sm">Tema</span>
+        </button>
+        <button id="btn-export-json" class="btn btn-secondary btn-sm" type="button">Exportar JSON</button>
+        <button id="btn-export-csv" class="btn btn-secondary btn-sm" type="button">Exportar CSV</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="container">
+
+    <!-- ============ BARRA DE ESTADO ============ -->
+    <section class="status-bar" aria-label="Resumen de estado">
+      <div class="status-item">
+        <span id="storage-dot" class="dot dot-ok" aria-hidden="true"></span>
+        <span id="storage-text">Cargando datos…</span>
+      </div>
+      <div class="status-item">
+        <span id="status-count" class="status-strong">0 registros</span>
+      </div>
+      <div class="status-item status-filters" id="status-filters" hidden>
+        <span class="chip-active" id="status-filters-text">Filtros activos</span>
+        <button type="button" id="btn-status-reset" class="link-btn">Restablecer</button>
+      </div>
+      <div class="status-spacer"></div>
+      <button id="btn-restore-base" class="btn btn-ghost btn-sm" type="button"
+              title="Descarta los cambios locales y vuelve a cargar data.json">
+        Restaurar datos base
+      </button>
+    </section>
+
+    <!-- ============ KPIs ============ -->
+    <section class="kpi-grid" aria-label="Indicadores clave">
+      <article class="kpi-card">
+        <span class="kpi-label">Incidencias auditadas</span>
+        <strong id="kpi-total" class="kpi-value">0</strong>
+        <span class="kpi-sub">Registros en bitácora</span>
+      </article>
+      <article class="kpi-card kpi-success">
+        <span class="kpi-label">Tasa de resolución</span>
+        <strong id="kpi-tasa" class="kpi-value">0%</strong>
+        <span id="kpi-resueltas-sub" class="kpi-sub">0 de 0 resueltas</span>
+      </article>
+      <article class="kpi-card kpi-danger">
+        <span class="kpi-label">Críticas activas</span>
+        <strong id="kpi-criticas" class="kpi-value">0</strong>
+        <span class="kpi-sub">Requieren atención inmediata</span>
+      </article>
+      <article class="kpi-card kpi-accent">
+        <span class="kpi-label">Tiempo ahorrado est.</span>
+        <strong id="kpi-horas" class="kpi-value">0.0 h</strong>
+        <span class="kpi-sub">1.25 h por diagnóstico resuelto</span>
+      </article>
+    </section>
+
+    <div class="workspace-grid">
+
+      <!-- ============ FORMULARIO ============ -->
+      <section class="panel form-panel" aria-labelledby="form-heading">
+        <div class="panel-title-row">
+          <h2 id="form-heading">Nuevo diagnóstico</h2>
+          <button type="button" id="btn-clear-form" class="btn btn-ghost btn-xs">Limpiar</button>
+        </div>
+
+        <div class="presets-box">
+          <span class="presets-label" id="presets-label">Cargar ejemplo de log</span>
+          <div class="presets-row" role="group" aria-labelledby="presets-label">
+            <button type="button" class="chip-btn" data-preset="typeerror">TypeError</button>
+            <button type="button" class="chip-btn" data-preset="syntaxerror">SyntaxError</button>
+            <button type="button" class="chip-btn" data-preset="networkerror">Error de red / API</button>
+          </div>
+        </div>
+
+        <form id="incident-form" novalidate>
+          <div class="form-group">
+            <label for="titulo">Título de la incidencia <span class="req" aria-hidden="true">*</span></label>
+            <input type="text" id="titulo" name="titulo" autocomplete="off"
+                   placeholder="Ej. TypeError al renderizar tabla de usuarios"
+                   minlength="5" maxlength="120" required aria-describedby="err-titulo" />
+            <p id="err-titulo" class="field-error" role="alert"></p>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="lenguaje">Lenguaje / entorno</label>
+              <select id="lenguaje" name="lenguaje">
+                <option value="JavaScript">JavaScript</option>
+                <option value="Python">Python</option>
+                <option value="HTML/CSS">HTML / CSS</option>
+                <option value="SQL">SQL / BD</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="severidad">Severidad</label>
+              <select id="severidad" name="severidad">
+                <option value="Crítica">Crítica</option>
+                <option value="Alta" selected>Alta</option>
+                <option value="Media">Media</option>
+                <option value="Baja">Baja</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="label-between">
+              <label for="traza">Traza de error / stack trace <span class="req" aria-hidden="true">*</span></label>
+              <span id="char-counter" class="char-counter" aria-live="off">0 / 5000</span>
+            </div>
+            <textarea id="traza" name="traza" rows="6" spellcheck="false"
+                      placeholder="Pega aquí el mensaje de error o el stack trace…"
+                      minlength="10" maxlength="5000" required aria-describedby="err-traza"></textarea>
+            <p id="err-traza" class="field-error" role="alert"></p>
+          </div>
+
+          <div id="live-preview" class="live-preview" aria-live="polite">
+            <div class="preview-header">
+              <span class="preview-title">Categoría detectada</span>
+              <span id="preview-category" class="preview-badge">En espera…</span>
+            </div>
+            <p id="preview-advice" class="preview-text">
+              Escribe o pega al menos 10 caracteres para identificar patrones automáticamente.
+            </p>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Analizar y registrar incidencia</button>
+          <p class="hint">Atajo: <kbd>Ctrl</kbd> + <kbd>Enter</kbd> dentro de la traza.</p>
+        </form>
+      </section>
+
+      <!-- ============ BITÁCORA ============ -->
+      <section class="panel table-panel" aria-labelledby="table-heading">
+        <div class="table-header-bar">
+          <div>
+            <h2 id="table-heading">Bitácora de incidencias</h2>
+            <p id="filter-status-text" class="table-subtitle" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="filters-bar" role="search">
+          <input type="search" id="filtro-texto" placeholder="Buscar por ID, título o log…" aria-label="Buscar incidencias" />
+          <select id="filtro-severidad" aria-label="Filtrar por severidad">
+            <option value="Todas">Severidad: todas</option>
+            <option value="Crítica">Crítica</option>
+            <option value="Alta">Alta</option>
+            <option value="Media">Media</option>
+            <option value="Baja">Baja</option>
+          </select>
+          <select id="filtro-estado" aria-label="Filtrar por estado">
+            <option value="Todos">Estado: todos</option>
+            <option value="Pendiente">Pendiente</option>
+            <option value="Resuelto">Resuelto</option>
+          </select>
+          <button type="button" id="btn-reset-filters" class="btn btn-ghost btn-sm" hidden>Restablecer filtros</button>
+        </div>
+
+        <div class="table-responsive">
+          <table id="incidents-table">
+            <thead>
+              <tr>
+                <th scope="col">ID / Fecha</th>
+                <th scope="col">Incidencia y diagnóstico</th>
+                <th scope="col">Entorno</th>
+                <th scope="col">Severidad</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="incidents-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container footer-inner">
+      <span>Desarrollado por <strong>Edgar Alonso López Chacón</strong></span>
+      <span>Ingeniería en Información · UNITEC / CODEPEQUES</span>
+    </div>
+  </footer>
+
+  <!-- Diálogo de confirmación reutilizable -->
+  <dialog id="confirm-dialog" class="dialog" aria-labelledby="dialog-title">
+    <form method="dialog" class="dialog-body">
+      <h3 id="dialog-title">Confirmar acción</h3>
+      <p id="dialog-message"></p>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn btn-ghost btn-sm">Cancelar</button>
+        <button value="ok" id="dialog-ok" class="btn btn-danger btn-sm">Confirmar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

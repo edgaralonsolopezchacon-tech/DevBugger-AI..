@@ -1,0 +1,111 @@
+{
+  "metadatos": {
+    "version": "3.0.0",
+    "institucion": "UNITEC - CODEPEQUES",
+    "catedra": "Bases de la Programación e Innovación",
+    "autor": "Edgar Alonso López Chacón",
+    "cedula": "V-32.457.237"
+  },
+  "reglas_diagnostico": [
+    {
+      "id_regla": "REG-01",
+      "categoria": "Error de Referencia / Tipo",
+      "palabras_clave": [
+        "TypeError",
+        "Cannot read properties of null",
+        "undefined",
+        "ReferenceError"
+      ],
+      "solucion_recomendada": "Validar la existencia del objeto o nodo del DOM antes de acceder a sus propiedades mediante encadenamiento opcional (?.) o bloques async/await."
+    },
+    {
+      "id_regla": "REG-02",
+      "categoria": "Error de Sintaxis / Parseo",
+      "palabras_clave": [
+        "SyntaxError",
+        "Unexpected token",
+        "JSON.parse"
+      ],
+      "solucion_recomendada": "Verificar cierre de llaves, comas finales en estructuras JSON y envolver la deserialización en un bloque try/catch."
+    },
+    {
+      "id_regla": "REG-03",
+      "categoria": "Error de Red / API",
+      "palabras_clave": [
+        "FetchError",
+        "404",
+        "500",
+        "NetworkError",
+        "CORS"
+      ],
+      "solucion_recomendada": "Comprobar la URL del endpoint, cabeceras CORS del servidor y manejar códigos de estado HTTP con response.ok."
+    },
+    {
+      "id_regla": "REG-04",
+      "categoria": "Error de Consulta / Base de Datos",
+      "palabras_clave": [
+        "SQL",
+        "Syntax error",
+        "constraint",
+        "foreign key",
+        "deadlock"
+      ],
+      "solucion_recomendada": "Revisar integridad referencial, nombres de columnas y uso de consultas parametrizadas."
+    },
+    {
+      "id_regla": "REG-05",
+      "categoria": "Error de Ejecución Python",
+      "palabras_clave": [
+        "Traceback",
+        "IndentationError",
+        "ModuleNotFoundError",
+        "ImportError",
+        "KeyError",
+        "AttributeError"
+      ],
+      "solucion_recomendada": "Revisar la indentación, confirmar que el módulo esté instalado (pip) y validar claves/atributos con .get() o hasattr() antes de usarlos."
+    }
+  ],
+  "registros_incidencias": [
+    {
+      "id": "INC-1001",
+      "titulo": "Fallo de hidratación asíncrona en carga inicial",
+      "lenguaje": "JavaScript",
+      "severidad": "Alta",
+      "estado": "Resuelto",
+      "traza_error": "TypeError: Cannot read properties of null (reading 'length') at renderizarTabla",
+      "diagnostico_ia": "[Error de Referencia / Tipo] Validar la existencia del objeto o nodo del DOM antes de acceder a sus propiedades mediante encadenamiento opcional (?.) o bloques async/await.",
+      "fecha_registro": "2026-11-19"
+    },
+    {
+      "id": "INC-1002",
+      "titulo": "Error de parseo JSON en respuesta de configuración",
+      "lenguaje": "JavaScript",
+      "severidad": "Crítica",
+      "estado": "Pendiente",
+      "traza_error": "SyntaxError: Unexpected token } in JSON at position 142",
+      "diagnostico_ia": "[Error de Sintaxis / Parseo] Verificar cierre de llaves, comas finales en estructuras JSON y envolver la deserialización en un bloque try/catch.",
+      "fecha_registro": "2026-11-21"
+    },
+    {
+      "id": "INC-1003",
+      "titulo": "Módulo no encontrado al iniciar el servicio de reportes",
+      "lenguaje": "Python",
+      "severidad": "Media",
+      "estado": "Pendiente",
+      "traza_error": "Traceback (most recent call last):\n  File \"main.py\", line 3, in <module>\n    import pandas as pd\nModuleNotFoundError: No module named 'pandas'",
+      "diagnostico_ia": "[Error de Ejecución Python] Revisar la indentación, confirmar que el módulo esté instalado (pip) y validar claves/atributos con .get() o hasattr() antes de usarlos.",
+      "fecha_registro": "2026-11-22"
+    },
+    {
+      "id": "INC-1004",
+      "titulo": "Timeout y HTTP 500 al consultar el endpoint de auditoría",
+      "lenguaje": "JavaScript",
+      "severidad": "Baja",
+      "estado": "Resuelto",
+      "traza_error": "FetchError: request to https://api.devbugger.local/v1/logs failed\n  reason: HTTP 500 Internal Server Error\n    at fetchLogs (api.js:31:11)\n    at async cargarBitacora (app.js:88:5)",
+      "diagnostico_ia": "[Error de Red / API] Comprobar la URL del endpoint, cabeceras CORS del servidor y manejar códigos de estado HTTP con response.ok.",
+      "fecha_registro": "2026-11-23"
+    }
+  ]
+}
